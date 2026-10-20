@@ -1,0 +1,31 @@
+{
+  "name": "awicode/edufight",
+  "type": "project",
+  "description": "EduFight quiz multiplayer platform built on Laravel",
+  "license": "proprietary",
+  "require": {
+    "php": "^8.3",
+    "laravel/framework": "^13.0"
+  },
+  "require-dev": {
+    "laravel/pint": "^1.0",
+    "phpunit/phpunit": "^12.0"
+  },
+  "autoload": {
+    "psr-4": {"App\\": "app/", "Database\\Seeders\\": "database/seeders/"},
+    "files": [
+      "app/Support/Engine.php",
+      "app/Support/Pusher.php",
+      "app/Support/Game.php",
+      "app/Support/Quiz.php"
+    ]
+  },
+  "autoload-dev": {"psr-4": {"Tests\\": "tests/"}},
+  "scripts": {
+    "post-autoload-dump": ["Illuminate\\Foundation\\ComposerScripts::postAutoloadDump", "@php artisan package:discover --ansi"],
+    "post-create-project-cmd": ["@php artisan key:generate --ansi"]
+  },
+  "config": {"optimize-autoloader": true, "preferred-install": "dist", "sort-packages": true},
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}
