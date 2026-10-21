@@ -1,6 +1,8 @@
-# EduFight — Laravel 13 + MySQL + Pusher (v1.0.4)
+# EduFight — Laravel 13 + MySQL + Pusher (v1.0.5)
 
 Pengembangan aplikasi dari `EduFight.html` (prototype) menjadi aplikasi Laravel. Tampilan pixel-game dipertahankan, sementara identitas pengguna, soal AI, room, skor, dan badge dilayani backend.
+
+**Rilis v1.0.5 (22 Oktober 2026):** memperbaiki login Google HTTP 409 akibat reverse proxy produksi dan pemulihan otomatis ke room/soal berjalan setelah refresh. Menyimpan Hint/50:50 per soal agar pemulihan konsisten. **Wajib jalankan migration baru (`php artisan migrate --force`)**. Lihat `docs/PANDUAN-PATCH-v1.0.5.md`.
 
 **Rilis v1.0.4 (20 Oktober 2026):** perbaikan generate kuis **topik bebas**; validasi per soal, penyelamatan respons parsial dan pengisian soal kurang melalui panggilan AI tambahan. Tidak memerlukan perubahan `.env` atau migration. Panduan: `docs/PANDUAN-PATCH-v1.0.4.md`.
 

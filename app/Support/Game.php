@@ -64,6 +64,22 @@ function room_join(int $uid, string $code): array {
     pusher_event($id);
     return ['id' => $id, 'code' => $code];
 }
+/** Only an existing room member may recover a game. */
+function room_resume(int $uid, int $preferredRoomId = 0): ?array {
+    $preferred = null;
+    if ($preferredRoomId > 0) {
+        $preferred = sql('SELECT r.id, r.status FROM rooms r JOIN room_players rp ON rp.room_id=r.id WHERE r.id=? AND rp.user_id=? LIMIT 1', [$preferredRoomId, $uid])->fetch() ?: null;
+        if ($preferred && in_array($preferred['status'], ['lobby', 'playing'], true)) {
+            return ['id' => (int) $preferred['id'], 'status' => $preferred['status']];
+        }
+    }
+    // Fallback also works if a player refreshes on another device/browser.
+    $active = sql("SELECT r.id, r.status FROM rooms r JOIN room_players rp ON rp.room_id=r.id WHERE rp.user_id=? AND r.status IN ('playing','lobby') ORDER BY CASE WHEN r.status='playing' THEN 0 ELSE 1 END, r.id DESC LIMIT 1", [$uid])->fetch();
+    if ($active) return ['id' => (int) $active['id'], 'status' => $active['status']];
+    // Refresh during a transition to final results should still recover the result.
+    return $preferred ? ['id' => (int) $preferred['id'], 'status' => $preferred['status']] : null;
+}
+
 function room_start(int $uid, int $roomId): void {
     db()->beginTransaction();
     try {
@@ -159,16 +175,21 @@ function room_state(int $uid, int $roomId): array {
         'wrong'=>(int)$p['wrong_count'], 'xpAwarded'=>(int)$p['xp_awarded'], 'isHost'=>(int)$p['user_id']===(int)$room['host_user_id']
     ], $players);
     $total = (int)sql('SELECT COUNT(*) FROM questions WHERE quiz_id=?', [$room['quiz_id']])->fetchColumn();
-    $question = null; $answer = null;
+    $question = null; $answer = null; $questionDbId = null; $questionHint = null;
     if ($room['status'] === 'playing') {
         $q = game_question($roomId, (int)$room['current_question']);
         if ($q) {
+            $questionDbId = (int) $q['id'];
+            $questionHint = $q['hint'];
             $question = ['id'=>(int)$q['id'], 'question'=>$q['question'], 'options'=>json_decode($q['options_json'],true), 'index'=>(int)$room['current_question'], 'total'=>$total];
             $a = sql('SELECT * FROM answers WHERE room_id=? AND user_id=? AND question_id=?', [$roomId,$uid,$q['id']])->fetch();
             if ($a) $answer = ['selectedIndex'=>$a['selected_index'] === null ? null : (int)$a['selected_index'], 'correct'=>(bool)$a['correct'], 'points'=>(int)$a['points'], 'explanation'=>$q['explanation'], 'correctIndex'=>(int)$q['correct_index']];
         }
     }
-    $me = sql('SELECT used_5050,used_hint,used_time FROM room_players WHERE room_id=? AND user_id=?', [$roomId,$uid])->fetch();
+    $me = sql('SELECT used_5050,used_hint,used_time,hint_question_id,fifty_question_id,fifty_hidden_options FROM room_players WHERE room_id=? AND user_id=?', [$roomId,$uid])->fetch();
+    $resumeHint = $questionDbId && (int) ($me['hint_question_id'] ?? 0) === $questionDbId ? $questionHint : null;
+    $resumeHidden = $questionDbId && (int) ($me['fifty_question_id'] ?? 0) === $questionDbId
+        ? (json_decode((string) ($me['fifty_hidden_options'] ?? '[]'), true) ?: []) : [];
     $badges = sql('SELECT b.*,ub.awarded_at,ub.room_id FROM badges b LEFT JOIN user_badges ub ON ub.badge_id=b.id AND ub.user_id=? ORDER BY b.id', [$uid])->fetchAll();
     $badges = array_map(static fn($b)=>['id'=>$b['id'],'name'=>$b['name'],'description'=>$b['description'],'icon'=>$b['icon'],'unlocked'=>$b['awarded_at']!==null,'new'=>(int)($b['room_id']??0)===$roomId,'xpReward'=>(int)$b['xp_reward']],$badges);
     return ['id'=>(int)$room['id'], 'code'=>$room['code'], 'status'=>$room['status'], 'hostId'=>(int)$room['host_user_id'],
@@ -176,6 +197,7 @@ function room_state(int $uid, int $roomId): array {
         'question'=>$question,'answer'=>$answer, 'currentQuestion'=>(int)$room['current_question'], 'total'=>$total,
         'deadline'=>$room['question_deadline'] ? gmdate('c', strtotime($room['question_deadline'].' UTC')) : null,
         'serverTime'=>gmdate('c'), 'usedPowerups'=>['5050'=>(bool)$me['used_5050'], 'hint'=>(bool)$me['used_hint'], 'time'=>(bool)$me['used_time']],
+        'resumePowerups'=>['hint'=>$resumeHint, 'hiddenOptions'=>$resumeHidden],
         'badges'=>$badges];
 }
 function submit_answer(int $uid, int $roomId, int $questionId, int $option): array {
@@ -218,14 +240,19 @@ function use_powerup(int $uid,int $roomId,string $type): array {
         if (!$q) { db()->rollBack(); fail('Soal tidak tersedia.',409); }
         $answered = sql('SELECT 1 FROM answers WHERE room_id=? AND user_id=? AND question_id=?',[$roomId,$uid,$q['id']])->fetchColumn();
         if ($answered) { db()->rollBack(); fail('Tidak dapat menggunakan power-up setelah menjawab.',409); }
-        sql("UPDATE room_players SET {$col}=1 WHERE room_id=? AND user_id=?",[$roomId,$uid]);
         $out = [];
-        if ($type === 'hint') $out=['hint'=>$q['hint']];
-        if ($type === '5050') {
+        if ($type === 'hint') {
+            $out=['hint'=>$q['hint']];
+            sql('UPDATE room_players SET used_hint=1,hint_question_id=? WHERE room_id=? AND user_id=?', [(int)$q['id'],$roomId,$uid]);
+        } elseif ($type === '5050') {
             $opts = json_decode($q['options_json'],true);
             $wrong = array_values(array_filter(array_keys($opts),static fn($i)=>(int)$i!==(int)$q['correct_index']));
             shuffle($wrong);
-            $out=['hiddenOptions'=>array_slice($wrong,0,max(0,count($opts)-2))];
+            $hidden = array_slice($wrong,0,max(0,count($opts)-2));
+            $out=['hiddenOptions'=>$hidden];
+            sql('UPDATE room_players SET used_5050=1,fifty_question_id=?,fifty_hidden_options=? WHERE room_id=? AND user_id=?', [(int)$q['id'],json_encode($hidden),$roomId,$uid]);
+        } else {
+            sql('UPDATE room_players SET used_time=1 WHERE room_id=? AND user_id=?', [$roomId,$uid]);
         }
         if ($type === 'time') {
             sql('UPDATE rooms SET question_deadline=DATE_ADD(question_deadline, INTERVAL 10 SECOND) WHERE id=?',[$roomId]);

@@ -55,6 +55,29 @@ const soundEngine={
     toggleSound(){state.soundEnabled=!state.soundEnabled;$('iconSound').className=state.soundEnabled?'fas fa-volume-up text-emerald-400 text-sm':'fas fa-volume-mute text-slate-500 text-sm';$('settingSoundBtn').textContent=state.soundEnabled?'ON':'OFF';},
     toggleMusic(){state.musicEnabled=!state.musicEnabled;toast('Musik latar belum tersedia. Efek suara tetap bisa dipakai.','ok');$('settingMusicBtn').textContent='OFF';}
 };
+// Room progress is authoritative in MySQL. The browser only remembers which room
+// the user last viewed; the backend checks membership before returning a room.
+function activeRoomStorageKey(){return state.user?'edufight_active_room_v1_'+state.user.id:null;}
+function rememberActiveRoom(roomId){const key=activeRoomStorageKey();if(key)localStorage.setItem(key,String(roomId));}
+function forgetActiveRoom(){const key=activeRoomStorageKey();if(key)localStorage.removeItem(key);}
+async function restoreActiveRoom(){
+    if(!state.user)return;
+    const key=activeRoomStorageKey();
+    const preferred=Number(localStorage.getItem(key)||0);
+    try{
+        const result=await api('resume-room',{preferredRoomId:Number.isSafeInteger(preferred)&&preferred>0?preferred:0});
+        if(result.room?.id){
+            await connectRoom(result.room.id);
+            toast('Room terakhir dipulihkan. Permainan berlanjut sesuai waktu server.','ok');
+        } else {
+            forgetActiveRoom();
+        }
+    } catch(e){
+        // A temporary error must not destroy the last room hint.
+        console.warn('Tidak dapat memulihkan room:',e);
+        toast('Belum dapat memulihkan room. Periksa koneksi lalu refresh lagi.');
+    }
+}
 async function bootstrap() {
     try {
         const res=await fetch('/api.php?action=me',{credentials:'same-origin',headers:{'Accept':'application/json'}});
@@ -68,6 +91,7 @@ async function bootstrap() {
         if(code){localStorage.setItem('edufight_pending_room',code);history.replaceState(null,'',location.pathname);}
         const pending=localStorage.getItem('edufight_pending_room');
         if(state.user&&pending){localStorage.removeItem('edufight_pending_room');await joinWithCode(pending);}
+        else if(state.user){await restoreActiveRoom();}
     } catch(e){navigateTo('pageAuth');toast(e.message);}
     const err=new URLSearchParams(location.search).get('auth_error');if(err){toast(err);history.replaceState(null,'',location.pathname);}
     $('authCode')?.addEventListener('keydown',e=>{if(e.key==='Enter')verifyOtp();});
@@ -96,11 +120,11 @@ async function sendOtp(){
 }
 function resetOtp(){$('authEmailFields').classList.remove('hidden');$('authVerifyFields').classList.add('hidden');$('authCode').value='';}
 async function verifyOtp(){
-    try{const r=await api('verify-otp',{email:$('authEmail').value.trim(),name:$('authName').value.trim(),code:$('authCode').value.trim()});state.user=r.user;state.csrf=r.csrf;$('userProfilePill').classList.remove('hidden');syncProfile();toast('Login berhasil!','ok');navigateTo('pageLanding');const pending=localStorage.getItem('edufight_pending_room');if(pending){localStorage.removeItem('edufight_pending_room');await joinWithCode(pending);}}
+    try{const r=await api('verify-otp',{email:$('authEmail').value.trim(),name:$('authName').value.trim(),code:$('authCode').value.trim()});state.user=r.user;state.csrf=r.csrf;$('userProfilePill').classList.remove('hidden');syncProfile();toast('Login berhasil!','ok');navigateTo('pageLanding');const pending=localStorage.getItem('edufight_pending_room');if(pending){localStorage.removeItem('edufight_pending_room');await joinWithCode(pending);}else await restoreActiveRoom();}
     catch(e){toast(e.message);}
 }
 async function logoutEduFight(){
-    try{await api('logout');disconnectRoom();state.user=null;state.quizId=null;$('userProfilePill').classList.add('hidden');closeModal('modalProfile');navigateTo('pageAuth');resetOtp();const r=await fetch('/api.php?action=me').then(v=>v.json());state.csrf=r.csrf;toast('Berhasil logout.','ok');}
+    try{await api('logout');disconnectRoom({forget:true});state.user=null;state.quizId=null;$('userProfilePill').classList.add('hidden');closeModal('modalProfile');navigateTo('pageAuth');resetOtp();const r=await fetch('/api.php?action=me').then(v=>v.json());state.csrf=r.csrf;toast('Berhasil logout.','ok');}
     catch(e){toast(e.message);}
 }
 async function updatePlayerName(value){
@@ -149,14 +173,18 @@ async function joinWithCode(code){
     try{const r=await api('join-room',{code});$('joinErrorMsg').classList.add('hidden');await connectRoom(r.room.id);}
     catch(e){$('joinErrorMsg').textContent=e.message;$('joinErrorMsg').classList.remove('hidden');toast(e.message);}
 }
-function disconnectRoom(){
+function disconnectRoom({forget=false}={}){
+    if(forget)forgetActiveRoom();
     if(state.interval)clearInterval(state.interval);if(state.timerInterval)clearInterval(state.timerInterval);
     if(state.channel&&state.pusher){state.pusher.unsubscribe(state.channel.name);state.pusher.disconnect();}
     state.interval=null;state.timerInterval=null;state.channel=null;state.pusher=null;
-    state.roomId=null;state.room=null;state.currentQuestionId=null;state.lastQuestionId=null;state.feedbackOpen=false;state.roomEndShown=false;
+    state.roomId=null;state.room=null;state.currentQuestionId=null;state.lastQuestionId=null;
+    state.answeredQuestionId=null;state.feedbackOpen=false;state.roomEndShown=false;
+    $('quizFeedbackOverlay')?.classList.add('hidden');
 }
 async function connectRoom(roomId){
-    disconnectRoom();state.roomId=roomId;
+    disconnectRoom();state.roomId=Number(roomId);
+    rememberActiveRoom(state.roomId);
     if(state.pusherSettings?.enabled&&window.Pusher){
         try{
             state.pusher=new Pusher(state.pusherSettings.key,{cluster:state.pusherSettings.cluster,forceTLS:true,channelAuthorization:{endpoint:'/api.php?action=pusher-auth',transport:'ajax',headers:{'X-CSRF-TOKEN':state.csrf,'Accept':'application/json'}}});
@@ -175,6 +203,7 @@ async function refreshRoom(){
         const r=await api('room-state',{roomId:state.roomId});
         if(state.roomId!==r.room.id)return;
         state.serverOffset=Date.parse(r.room.serverTime)-Date.now();state.room=r.room;
+        rememberActiveRoom(r.room.id);
         if(r.room.status==='lobby'){
             if(state.currentPage!=='pageLobby')navigateTo('pageLobby');renderLobbyPlayers();
         }else if(r.room.status==='playing'){
@@ -200,9 +229,13 @@ function renderQuestion(){
     const me=room.players.find(p=>p.id===state.user.id);
     const changed=state.lastQuestionId!==q.id;
     if(changed){
-        state.lastQuestionId=q.id;state.feedbackOpen=false;state.currentHint=null;state.hiddenOptions=[];
+        state.lastQuestionId=q.id;state.feedbackOpen=false;
         $('quizFeedbackOverlay').classList.add('hidden');$('quizHintDisplay').classList.add('hidden');
     }
+    // Also recover power-ups for the active question from server-side state.
+    state.currentHint=room.resumePowerups?.hint||null;
+    state.hiddenOptions=Array.isArray(room.resumePowerups?.hiddenOptions)?room.resumePowerups.hiddenOptions:[];
+    if(!state.currentHint)$('quizHintDisplay').classList.add('hidden');
     state.currentQuestionId=q.id;
     $('quizProgressText').textContent='SOAL '+(q.index+1)+' / '+q.total;
     $('quizQuestionText').textContent=q.question;
@@ -331,7 +364,7 @@ function renderRewardPage(){
     $('rewardXpText').textContent=state.user?.levelXp+' / 500 XP (Lv.'+state.user?.level+')';
     $('rewardXpBar').style.width=((state.user?.levelXp||0)/500*100)+'%';
 }
-function restartQuizFlow(){disconnectRoom();state.quizId=null;state.generatedQuiz=[];state.lastQuestionId=null;state.answeredQuestionId=null;navigateTo('pageAiQuiz');$('quizPreviewBox').classList.add('hidden');}
+function restartQuizFlow(){disconnectRoom({forget:true});state.quizId=null;state.generatedQuiz=[];state.lastQuestionId=null;state.answeredQuestionId=null;navigateTo('pageAiQuiz');$('quizPreviewBox').classList.add('hidden');}
 function openQrScannerModal(){showModal('modalQrScanner');startQrScanner();}
 function stopQrScanner(){if(state.qrInterval)clearInterval(state.qrInterval);state.qrInterval=null;state.qrStream?.getTracks().forEach(t=>t.stop());state.qrStream=null;}
 async function startQrScanner(){

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 use PDOException;
-use function App\Support\{current_user, sanitize_user, pusher_settings, pusher_authorize, quiz_generate, room_create, room_join, room_state, room_start, submit_answer, use_powerup, game_history, sql, fail};
+use function App\Support\{current_user, sanitize_user, pusher_settings, pusher_authorize, quiz_generate, room_create, room_join, room_resume, room_state, room_start, submit_answer, use_powerup, game_history, sql, fail};
 
 class EduFightController extends Controller {
   public function me(Request $request){
@@ -31,6 +31,7 @@ class EduFightController extends Controller {
         'generate'=>response()->json(['ok'=>true]+quiz_generate($uid,(string)$request->input('topic',''),(string)$request->input('difficulty',''),(string)$request->input('type',''),(int)$request->input('count',0))),
         'create-room'=>response()->json(['ok'=>true,'room'=>room_create($uid,(int)$request->input('quizId',0))]),
         'join-room'=>response()->json(['ok'=>true,'room'=>room_join($uid,(string)$request->input('code',''))]),
+        'resume-room'=>response()->json(['ok'=>true,'room'=>room_resume($uid,(int)$request->input('preferredRoomId',0))])->header('Cache-Control','no-store'),
         'room-state'=>response()->json(['ok'=>true,'room'=>room_state($uid,(int)$request->input('roomId',0))]),
         'start-room'=>$this->start($uid,$request),
         'submit-answer'=>response()->json(['ok'=>true,'answer'=>submit_answer($uid,(int)$request->input('roomId',0),(int)$request->input('questionId',0),(int)$request->input('selectedIndex',-1))]),

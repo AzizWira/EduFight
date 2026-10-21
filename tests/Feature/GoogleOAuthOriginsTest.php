@@ -34,6 +34,17 @@ class GoogleOAuthOriginsTest extends TestCase
         $this->assertSame('https://example.ngrok-free.dev/auth/google-callback.php', $query['redirect_uri']);
     }
 
+    public function test_production_host_behind_https_terminating_proxy_still_uses_secure_callback(): void
+    {
+        $this->credentials();
+        config()->set('services.google.redirect', 'https://edufight.awicode.com/auth/google-callback.php');
+        // Hostinger's PHP backend may see HTTP after SSL terminates upstream.
+        $response = $this->get('http://edufight.awicode.com/auth/google-start.php');
+        $response->assertRedirect();
+        parse_str((string) parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
+        $this->assertSame('https://edufight.awicode.com/auth/google-callback.php', $query['redirect_uri']);
+    }
+
     public function test_google_start_rejects_unconfigured_origin_instead_of_mixing_sessions(): void
     {
         $this->credentials();

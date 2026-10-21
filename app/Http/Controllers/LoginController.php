@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
-use function App\Support\{current_user, fail};
+use function App\Support\{current_user, fail, google_callback_for_host};
+require_once __DIR__ . '/../../Support/OAuthOrigin.php';
 class LoginController extends Controller {
   public function sendOtp(Request $request){
     $data=$request->validate(['email'=>'required|email:rfc|max:190']);
@@ -83,12 +84,14 @@ class LoginController extends Controller {
   }
 
   private function configuredCallbackFor(Request $request): ?string {
-    // $request correctly sees HTTPS via trusted loopback proxy when ngrok is used.
-    $origin = strtolower($request->getSchemeAndHttpHost());
-    foreach ($this->googleCallbackUrls() as $candidate) {
-      if ($origin === $this->originForCallback($candidate)) return $candidate;
-    }
-    return null;
+    // On Hostinger shared hosting HTTPS can terminate at a proxy that Laravel
+    // sees as plain HTTP. Match only the public host against explicit callbacks;
+    // never infer or invent a redirect_uri from a request header.
+    return google_callback_for_host(
+      $this->googleCallbackUrls(),
+      $request->getHost(),
+      $request->getPort()
+    );
   }
 
   public function googleStart(Request $request){
@@ -98,7 +101,7 @@ class LoginController extends Controller {
     if (!$client || !$secret) abort(503, 'Login Google belum dikonfigurasi. Periksa GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET.');
     if (!$redirect) {
       Log::warning('OAuth origin mismatch', [
-        'origin' => $request->getSchemeAndHttpHost(),
+        'request_host' => $request->getHost(),
         'allowed_origins' => array_map(fn($url) => $this->originForCallback($url), $this->googleCallbackUrls()),
       ]);
       abort(409, 'Alamat akses tidak cocok dengan GOOGLE_REDIRECT_URI. Jika menggunakan ngrok, daftarkan callback ngrok, isi GOOGLE_ADDITIONAL_REDIRECT_URIS, dan set TRUSTED_PROXIES=127.0.0.1,::1.');
@@ -142,7 +145,7 @@ class LoginController extends Controller {
         throw new RuntimeException('OAuth authorization rejected: ' . (string) $request->query('error'));
       }
       if (!$callback || !in_array($callback, $configured, true) ||
-          $this->originForCallback($callback) !== strtolower($request->getSchemeAndHttpHost()) ||
+          $this->configuredCallbackFor($request) !== $callback ||
           !$state || !$expected || !hash_equals($expected, $state) ||
           !$nonce || $started <= 0 || time() - $started > 600) {
         $publicError = 'Sesi login Google tidak cocok. Buka EduFight dan selesaikan login dari domain yang sama (localhost atau ngrok).';

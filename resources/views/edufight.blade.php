@@ -1170,6 +1170,6 @@
 
 
     <script src="https://js.pusher.com/8.4.0/pusher.min.js" defer></script>
-    <script src="/assets/edufight.js?v=1.0.1-fix-auth-quiz" defer></script>
+    <script src="/assets/edufight.js?v=1.0.5-oauth-resume" defer></script>
 </body>
 </html>
