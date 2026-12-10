@@ -20,7 +20,7 @@ async function runTest({room,stored,login=true}){
   const context = {
     console,URLSearchParams,Date,Math,JSON,Number,Array,String,
     window:{addEventListener(){}},
-    document:{getElementById:getEl, querySelectorAll(){return[];}},
+    document:{body:{dataset:{}},getElementById:getEl, querySelectorAll(){return[];}},
     localStorage:{getItem:(k)=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:(k)=>storage.delete(k)},
     location:{search:'',pathname:'/',origin:'https://edufight.awicode.com'},
     history:{replaceState(){}},
@@ -61,7 +61,7 @@ const player = {id:7,name:'Test Player',avatar:'🧙‍♂️',level:1,score:255
   assert.equal(none.page,'pageLanding');
   assert.equal(none.storage.has('edufight_active_room_v1_7'),false);
   const guest=await runTest({room:null,stored:true,login:false});
-  assert.equal(guest.page,'pageAuth');
+  assert.equal(guest.page,'pageLanding');
   assert.equal(guest.requests.some(r=>r.action==='resume-room'),false);
   console.log('PASS: refresh restores game, lobby, power-ups, and removes stale room hint; guests are not resumed.');
 })().catch(e=>{console.error(e);process.exit(1);});

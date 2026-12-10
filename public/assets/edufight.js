@@ -34,6 +34,8 @@ async function api(action, payload={}) {
     return result;
 }
 function navigateTo(pageId) {
+    if(!state.user&&['pageAiQuiz','pageJoinRoom'].includes(pageId)){state.afterLoginPage=pageId;pageId='pageAuth';}
+    document.body.dataset.page=pageId;
     document.querySelectorAll('main > section[id^="page"]').forEach(e=>e.classList.add('hidden'));
     const page=$(pageId);
     if(page){page.classList.remove('hidden');state.currentPage=pageId;}
@@ -86,10 +88,11 @@ async function bootstrap() {
         $('userProfilePill').classList.toggle('hidden',!state.user);
         $('serverStatus').classList.remove('hidden');
         if(state.user){syncProfile();navigateTo('pageLanding');}
-        else navigateTo('pageAuth');
+        else navigateTo('pageLanding');
         const code=new URLSearchParams(location.search).get('room');
         if(code){localStorage.setItem('edufight_pending_room',code);history.replaceState(null,'',location.pathname);}
         const pending=localStorage.getItem('edufight_pending_room');
+        if(!state.user&&pending){state.afterLoginPage='pageJoinRoom';navigateTo('pageAuth');}
         if(state.user&&pending){localStorage.removeItem('edufight_pending_room');await joinWithCode(pending);}
         else if(state.user){await restoreActiveRoom();}
     } catch(e){navigateTo('pageAuth');toast(e.message);}
@@ -120,7 +123,7 @@ async function sendOtp(){
 }
 function resetOtp(){$('authEmailFields').classList.remove('hidden');$('authVerifyFields').classList.add('hidden');$('authCode').value='';}
 async function verifyOtp(){
-    try{const r=await api('verify-otp',{email:$('authEmail').value.trim(),name:$('authName').value.trim(),code:$('authCode').value.trim()});state.user=r.user;state.csrf=r.csrf;$('userProfilePill').classList.remove('hidden');syncProfile();toast('Login berhasil!','ok');navigateTo('pageLanding');const pending=localStorage.getItem('edufight_pending_room');if(pending){localStorage.removeItem('edufight_pending_room');await joinWithCode(pending);}else await restoreActiveRoom();}
+    try{const r=await api('verify-otp',{email:$('authEmail').value.trim(),name:$('authName').value.trim(),code:$('authCode').value.trim()});state.user=r.user;state.csrf=r.csrf;$('userProfilePill').classList.remove('hidden');syncProfile();toast('Login berhasil!','ok');navigateTo(state.afterLoginPage||'pageLanding');state.afterLoginPage=null;const pending=localStorage.getItem('edufight_pending_room');if(pending){localStorage.removeItem('edufight_pending_room');await joinWithCode(pending);}else await restoreActiveRoom();}
     catch(e){toast(e.message);}
 }
 async function logoutEduFight(){

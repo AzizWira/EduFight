@@ -137,7 +137,7 @@ ln -s "$HOME/domains/DOMAIN/app/public" "$HOME/domains/DOMAIN/public_html"
 - Fungsionalitas harus dites end-to-end dengan kredensial nyata dan dua sesi browser setelah `composer install` + migrate. Paket ini telah melalui pemeriksaan sintaks PHP/JS dan inspeksi statis, **belum melalui pengujian runtime Laravel** karena lingkungan pembuat ZIP tidak memiliki Composer/vendor serta koneksi ke layanan eksternal.
 - Kode saat ini memakai Tailwind CDN (mengikuti desain prototype). Untuk trafik produksi tinggi, CSS dapat dikompilasi secara lokal pada iterasi berikutnya.
 - BarcodeDetector hanya tersedia di browser tertentu; input kode/link room tetap menjadi alternatif.
-- Musik latar belum termasuk scope; tombol audio efek suara tetap tersedia.
+- Revisi visual pixel RPG: ilustrasi berlapis, animasi lingkungan/karakter, ikon SVG utama, musik chiptune sintetis, dan volume aktif. Lihat `docs/REVISI-VISUAL-v2.md`.
 - Timer/game dipicu saat API room dipanggil (polling/push). Jika semua browser keluar, transisi permainan diproses saat request berikutnya, bukan daemon worker.
 - Paket OTP/Google/Gemini/Pusher pihak ketiga mungkin memiliki limit/biaya di luar hosting.
 

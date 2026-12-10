@@ -282,9 +282,19 @@
         }
     </style>
     <style>.pin-digit{width:clamp(2.2rem,11vw,3.2rem);height:3.4rem;font-size:clamp(.8rem,3vw,1.3rem)}.pixel-btn:disabled{opacity:.45;cursor:not-allowed}.hidden{display:none!important}</style>
+    <link rel="stylesheet" href="/assets/fantasy.css?v=2.0.1">
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-yellow-400 selection:text-black">
 
+    <div class="fantasy-world" aria-hidden="true">
+        <div class="world-landscape"></div><div class="world-moon"></div>
+        <div class="world-stars" id="worldStars"></div>
+        <img class="world-cloud cloud-one" src="/assets/fantasy/cloud.png" alt="">
+        <img class="world-cloud cloud-two" src="/assets/fantasy/cloud.png" alt="">
+        <img class="world-cloud cloud-three" src="/assets/fantasy/cloud.png" alt="">
+        <div class="world-fireflies" id="worldFireflies"></div>
+        <img class="world-tree tree-left" src="/assets/fantasy/tree.png" alt=""><img class="world-tree tree-right" src="/assets/fantasy/tree.png" alt=""><div class="world-grass" id="worldGrass"></div>
+    </div>
     <canvas id="confettiCanvas"></canvas>
     <div id="appToast" class="hidden fixed top-20 right-4 max-w-sm z-[120] bg-slate-900 border-2 border-amber-400 text-white p-4 rounded-lg shadow-xl text-xs"></div>
 
@@ -292,11 +302,11 @@
     <header class="w-full max-w-6xl mx-auto px-4 pt-4 flex justify-between items-center z-20">
         <!-- Audio & Sound Controls (Left) -->
         <div class="flex items-center gap-2">
-            <button id="btnMusicToggle" onclick="soundEngine.toggleMusic()" class="pixel-btn pixel-btn-dark !p-2.5" title="Toggle Background Music">
-                <i id="iconMusic" class="fas fa-music text-yellow-400 text-sm"></i>
+            <button aria-label="Aktifkan musik latar" aria-pressed="false" id="btnMusicToggle" onclick="soundEngine.toggleMusic()" class="pixel-btn pixel-btn-dark !p-2.5" title="Musik latar">
+                <i aria-hidden="true" id="iconMusic" class="game-icon text-yellow-400 text-sm"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M8 3h13v4h-2v11h-2v2h-5v-2h-2v-4h2v-2h5V8h-7v12H8v2H3v-2H1v-4h2v-2h5z"/></svg></i>
             </button>
-            <button id="btnSoundToggle" onclick="soundEngine.toggleSound()" class="pixel-btn pixel-btn-dark !p-2.5" title="Toggle Sound FX">
-                <i id="iconSound" class="fas fa-volume-up text-emerald-400 text-sm"></i>
+            <button aria-label="Efek suara" aria-pressed="true" id="btnSoundToggle" onclick="soundEngine.toggleSound()" class="pixel-btn pixel-btn-dark !p-2.5" title="Efek suara">
+                <i aria-hidden="true" id="iconSound" class="game-icon text-emerald-400 text-sm"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M2 9h4V7h2V5h2V3h3v18h-3v-2H8v-2H6v-2H2zm14-3h2v2h2v8h-2v2h-2v-3h2V9h-2zm4-4h2v3h2v14h-2v3h-2v-5h2V7h-2z"/></svg></i>
             </button>
         </div>
 
@@ -307,7 +317,7 @@
         </div>
 
         <!-- User Profile Pill (Right) -->
-        <div onclick="showModal('modalProfile')" id="userProfilePill" class="hidden cursor-pointer bg-slate-900 border-2 border-indigo-500 rounded-lg p-1.5 px-3 flex items-center gap-3 hover:border-yellow-400 transition shadow-lg">
+        <div onclick="showModal('modalProfile')" role="button" tabindex="0" aria-label="Buka profil pemain" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showModal('modalProfile')}" id="userProfilePill" class="hidden cursor-pointer bg-slate-900 border-2 border-indigo-500 rounded-lg p-1.5 px-3 flex items-center gap-3 hover:border-yellow-400 transition shadow-lg">
             <div class="w-8 h-8 rounded bg-indigo-700 border border-indigo-400 flex items-center justify-center text-lg">
                 <span id="userHeaderAvatar">🧙‍♂️</span>
             </div>
@@ -329,7 +339,7 @@
 
         <!-- AUTHENTICATION PAGE: OTP EMAIL + GOOGLE -->
         <section id="pageAuth" class="w-full max-w-md hidden animate-pop">
-            <div class="text-center mb-6"><h1 class="font-pixel text-3xl text-yellow-400">EduFight</h1><p class="text-indigo-200 text-xs mt-3">Masuk untuk bertarung dengan teman!</p></div>
+            <button onclick="navigateTo('pageLanding')" class="auth-back pixel-btn pixel-btn-dark mb-5"><i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M9 3h4v4H9v3h14v4H9v3h4v4H9v-3H6v-3H3v-4h3V7h3z"/></svg></i> KEMBALI</button><div class="text-center mb-6"><h1 class="font-pixel text-3xl text-yellow-400">EduFight</h1><p class="text-indigo-200 text-xs mt-3">Masuk untuk bertarung dengan teman!</p></div>
             <div class="pixel-box p-6 bg-slate-900 border-indigo-500 space-y-4">
                 <h2 class="font-pixel text-xs text-center text-yellow-300">MASUK / DAFTAR</h2>
                 <div id="authEmailFields" class="space-y-3">
@@ -344,7 +354,7 @@
                     <button onclick="resetOtp()" class="text-xs text-indigo-300 w-full underline">Gunakan email lain / kirim ulang</button>
                 </div>
                 <div class="text-center text-[11px] text-slate-400">ATAU</div>
-                <a href="/auth/google-start.php" class="pixel-btn pixel-btn-blue w-full py-3 text-[11px]"> <i class="fab fa-google mr-2"></i> LANJUT DENGAN GOOGLE</a>
+                <a href="/auth/google-start.php" class="pixel-btn pixel-btn-blue w-full py-3 text-[11px]"> <i aria-hidden="true" class="fab fa-google mr-2"></i> LANJUT DENGAN GOOGLE</a>
                 <p class="text-[10px] text-slate-400 text-center">Akun dibuat otomatis setelah email berhasil diverifikasi.</p>
             </div>
         </section>
@@ -354,79 +364,26 @@
         <!-- ========================================== -->
         <section id="pageLanding" class="w-full flex flex-col items-center text-center animate-pop">
 
-            <!-- Hero Title & Logo -->
-            <div class="mb-4 relative">
-                <div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-yellow-400 text-black font-pixel text-[9px] px-3 py-1 rounded-full border-2 border-black font-bold uppercase shadow-lg tracking-widest animate-bounce">
-                    ✨ Pixel RPG Quiz Arena ✨
-                </div>
-                <h1 class="font-pixel text-4xl sm:text-6xl text-transparent bg-clip-text bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-600 drop-shadow-[0_5px_0_#000] tracking-wider my-3">
-                    EduFight
-                </h1>
-                <p class="font-silkscreen text-base sm:text-lg text-indigo-200 tracking-wide font-semibold text-shadow">
-                    "Belajar Jadi Seru, Kuis Jadi Adu!"
-                </p>
+            <nav class="hero-menu" aria-label="Menu utama">
+                <button onclick="showModal('modalHowToPlay')" class="pixel-btn pixel-btn-dark"><i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M7 1h10v2h4v4h2v10h-2v4h-4v2H7v-2H3v-4H1V7h2V3h4zm4 4v3h3V5zm-1 6v8h5v-2h-1v-6z"/></svg></i> CARA BERMAIN</button>
+                <button onclick="showModal('modalSettings')" class="pixel-btn pixel-btn-dark"><i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M9 1h6v3h3V2h3v5h-2v3h4v5h-4v3h2v4h-4v-2h-3v3H9v-3H6v2H2v-4h2v-3H1v-5h3V7H2V3h4v2h3zm0 7v2H7v5h2v2h6v-2h2v-5h-2V8z"/></svg></i> PENGATURAN</button>
+                <button onclick="openBadges()" class="pixel-btn pixel-btn-dark hero-badges"><i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M6 2h12v3h5v8h-2v2h-5v3h-2v3h5v2H5v-2h5v-3H8v-3H3v-2H1V5h5zm12 6v5h2V8zM4 8v5h2V8z"/></svg></i> KOLEKSI BADGE</button>
+            </nav>
+            <div class="hero-brand">
+                <span class="hero-star" aria-hidden="true">★</span>
+                <h1 class="hero-logo" aria-label="EduFight"><span>Edu</span><span>Fight</span></h1>
+                <p class="hero-tagline">- Belajar Jadi Seru, Kuis Jadi Adu! -</p>
             </div>
-
-            <!-- Pixel RPG Character Artwork Scene -->
-            <div class="pixel-box w-full max-w-lg p-6 my-4 bg-indigo-950/90 border-indigo-600 flex flex-col items-center justify-center relative overflow-hidden group">
-                <!-- Background Starburst SVG -->
-                <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#818cf8_1px,transparent_1px)] [background-size:16px_16px]"></div>
-
-                <div class="flex items-end justify-center gap-6 my-4 z-10">
-                    <!-- Left Hero Character -->
-                    <div class="flex flex-col items-center animate-float" style="animation-delay: 0s;">
-                        <span class="text-5xl filter drop-shadow-[0_4px_0_#000]">🧝‍♀️</span>
-                        <span class="font-pixel text-[8px] bg-slate-900 px-2 py-0.5 rounded border border-indigo-500 text-cyan-300 mt-1">MAGE</span>
-                    </div>
-
-                    <!-- Center Boss Champion -->
-                    <div class="flex flex-col items-center animate-float" style="animation-delay: 0.5s;">
-                        <div class="relative">
-                            <span class="absolute -top-4 -right-2 text-yellow-400 text-sm animate-pulse"><i class="fas fa-crown"></i></span>
-                            <span class="text-7xl filter drop-shadow-[0_6px_0_#000]">🧙‍♂️</span>
-                        </div>
-                        <span class="font-pixel text-[9px] bg-amber-950 px-2.5 py-0.5 rounded border border-amber-400 text-yellow-300 mt-1">QUIZ KING</span>
-                    </div>
-
-                    <!-- Right Hero Character -->
-                    <div class="flex flex-col items-center animate-float" style="animation-delay: 1s;">
-                        <span class="text-5xl filter drop-shadow-[0_4px_0_#000]">🥷</span>
-                        <span class="font-pixel text-[8px] bg-slate-900 px-2 py-0.5 rounded border border-indigo-500 text-rose-300 mt-1">NINJA</span>
-                    </div>
-                </div>
-
-                <div class="z-10 bg-indigo-900/80 px-4 py-2 rounded-lg border border-indigo-500/50 mt-2">
-                    <p class="text-xs text-indigo-100 font-medium">
-                        Tantang temanmu dalam pertarungan pengetahuan berkecepatan tinggi! ⚔️
-                    </p>
-                </div>
+            <div class="hero-party" role="img" aria-label="Petarung pedang, penyihir Quiz King, dan ninja siap berpetualang">
+                <div class="hero-character warrior"></div>
+                <div class="hero-character wizard"><span class="wizard-crown" aria-hidden="true">♛</span></div>
+                <div class="hero-character ninja"></div>
             </div>
-
-            <!-- Primary Action Buttons -->
-            <div class="flex flex-col sm:flex-row gap-4 w-full max-w-md my-4">
-                <button onclick="navigateTo('pageAiQuiz')" class="pixel-btn pixel-btn-yellow text-sm sm:text-base py-4 flex-1 flex items-center justify-center gap-3">
-                    <i class="fas fa-robot text-lg"></i>
-                    <span>BUAT KUIS AI</span>
-                </button>
-
-                <button onclick="navigateTo('pageJoinRoom')" class="pixel-btn pixel-btn-green text-sm sm:text-base py-4 flex-1 flex items-center justify-center gap-3">
-                    <i class="fas fa-door-open text-lg"></i>
-                    <span>GABUNG ROOM</span>
-                </button>
+            <div class="hero-actions">
+                <button onclick="navigateTo('pageAiQuiz')" class="pixel-btn pixel-btn-yellow"><i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M11 1h3v4h5v2h3v12h-3v3H5v-3H2V7h3V5h6zm-5 9v5h4v-5zm9 0v5h4v-5zm-5 8v2h5v-2z"/></svg></i><span>BUAT<br>KUIS AI</span></button>
+                <button onclick="navigateTo('pageJoinRoom')" class="pixel-btn pixel-btn-green"><i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M4 3h11v2h6v16h-6v2H4zm11 5v10h3V8zM9 12v3h3v-3z"/></svg></i><span>GABUNG<br>ROOM</span></button>
             </div>
-
-            <!-- Secondary Action Buttons Bar -->
-            <div class="flex flex-wrap items-center justify-center gap-2 mt-2 w-full max-w-md">
-                <button onclick="showModal('modalHowToPlay')" class="pixel-btn pixel-btn-dark !py-2.5 !px-3 text-[10px] flex items-center gap-1.5">
-                    <i class="fas fa-question-circle text-cyan-400"></i> Cara Bermain
-                </button>
-                <button onclick="showModal('modalSettings')" class="pixel-btn pixel-btn-dark !py-2.5 !px-3 text-[10px] flex items-center gap-1.5">
-                    <i class="fas fa-cog text-indigo-400"></i> Pengaturan
-                </button>
-                <button onclick="showModal('modalProfile')" class="pixel-btn pixel-btn-dark !py-2.5 !px-3 text-[10px] flex items-center gap-1.5">
-                    <i class="fas fa-trophy text-amber-400"></i> Koleksi Badge
-                </button>
-            </div>
+            <p class="hero-footnote">Pilih petualanganmu. Taklukkan setiap pertanyaan!</p>
         </section>
 
 
@@ -436,9 +393,9 @@
         <section id="pageAiQuiz" class="w-full max-w-2xl hidden animate-pop">
 
             <!-- Page Header -->
-            <div class="flex items-center justify-between mb-4">
+            <div class="page-heading flex items-center justify-between mb-4">
                 <button onclick="navigateTo('pageLanding')" class="pixel-btn pixel-btn-dark !py-2 !px-3 text-[10px]">
-                    <i class="fas fa-arrow-left"></i> KEMBALI
+                    <i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M9 3h4v4H9v3h14v4H9v3h4v4H9v-3H6v-3H3v-4h3V7h3z"/></svg></i> KEMBALI
                 </button>
                 <h2 class="font-pixel text-lg text-yellow-300 flex items-center gap-2">
                     <span>🤖</span> BUAT KUIS DENGAN AI
@@ -458,8 +415,8 @@
                         <input type="text" id="aiTopicInput" 
                             placeholder="Contoh: Fotosintesis pada tumbuhan, Sejarah Proklamasi, Tata Surya..." 
                             class="w-full bg-slate-950 border-3 border-indigo-500 rounded-lg p-3 text-sm text-yellow-200 placeholder-slate-500 focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/50 transition">
-                        <button onclick="clearTopicInput()" class="absolute right-3 top-3 text-slate-500 hover:text-white">
-                            <i class="fas fa-times-circle"></i>
+                        <button aria-label="Hapus topik" onclick="clearTopicInput()" class="absolute right-3 top-3 text-slate-500 hover:text-white">
+                            <i aria-hidden="true" class="fas fa-times-circle"></i>
                         </button>
                     </div>
 
@@ -543,7 +500,7 @@
             <div id="quizPreviewBox" class="hidden pixel-box p-6 my-4 bg-slate-900 border-emerald-500 animate-pop">
                 <div class="flex justify-between items-center mb-3 border-b border-slate-700 pb-2">
                     <span class="font-pixel text-xs text-emerald-400 flex items-center gap-1.5">
-                        <i class="fas fa-check-circle"></i> KUIS BERHASIL DIBUAT!
+                        <i aria-hidden="true" class="fas fa-check-circle"></i> KUIS BERHASIL DIBUAT!
                     </span>
                     <span id="previewTopicTag" class="text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-700 px-2 py-0.5 rounded font-bold"></span>
                 </div>
@@ -552,12 +509,12 @@
                     <!-- Dynamic preview items inserted via JS -->
                 </div>
 
-                <div class="flex gap-3 pt-2">
+                <div class="reward-actions flex gap-3 pt-2">
                     <button onclick="startAiQuizGeneration()" class="pixel-btn pixel-btn-dark flex-1 py-3 text-xs">
-                        <i class="fas fa-sync-alt mr-1"></i> RE-GENERATE
+                        <i aria-hidden="true" class="fas fa-sync-alt mr-1"></i> RE-GENERATE
                     </button>
                     <button onclick="createRoomFromQuiz()" class="pixel-btn pixel-btn-green flex-1 py-3 text-xs">
-                        <i class="fas fa-play mr-1"></i> BUAT ROOM & LOBBY
+                        <i aria-hidden="true" class="game-icon mr-1"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M5 2h3v2h3v2h3v2h3v2h3v4h-3v2h-3v2h-3v2H8v2H5z"/></svg></i> BUAT ROOM & LOBBY
                     </button>
                 </div>
             </div>
@@ -569,9 +526,9 @@
         <!-- ========================================== -->
         <section id="pageJoinRoom" class="w-full max-w-md hidden animate-pop">
 
-            <div class="flex items-center justify-between mb-4">
+            <div class="page-heading flex items-center justify-between mb-4">
                 <button onclick="navigateTo('pageLanding')" class="pixel-btn pixel-btn-dark !py-2 !px-3 text-[10px]">
-                    <i class="fas fa-arrow-left"></i> KEMBALI
+                    <i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M9 3h4v4H9v3h14v4H9v3h4v4H9v-3H6v-3H3v-4h3V7h3z"/></svg></i> KEMBALI
                 </button>
                 <h2 class="font-pixel text-lg text-emerald-400">GABUNG ROOM</h2>
                 <div class="w-16"></div>
@@ -603,12 +560,12 @@
 
                 <!-- Error Message Alert Box -->
                 <div id="joinErrorMsg" class="hidden text-xs text-rose-400 bg-rose-950/80 border border-rose-600 rounded p-2 animate-shake">
-                    <i class="fas fa-exclamation-triangle mr-1"></i> Kode tidak ditemukan. Periksa kembali kode dari host.
+                    <i aria-hidden="true" class="fas fa-exclamation-triangle mr-1"></i> Kode tidak ditemukan. Periksa kembali kode dari host.
                 </div>
 
                 <!-- Big Join Button -->
                 <button onclick="submitJoinRoom()" class="pixel-btn pixel-btn-green w-full py-3.5 text-xs flex items-center justify-center gap-2">
-                    <i class="fas fa-sign-in-alt text-base"></i> GABUNG ROOM
+                    <i aria-hidden="true" class="fas fa-sign-in-alt text-base"></i> GABUNG ROOM
                 </button>
 
                 <div class="flex items-center gap-2 my-2">
@@ -619,7 +576,7 @@
 
                 <!-- QR Scanner Button -->
                 <button onclick="openQrScannerModal()" class="pixel-btn pixel-btn-blue w-full py-3 text-xs flex items-center justify-center gap-2">
-                    <i class="fas fa-qrcode text-base"></i> SCAN QR CODE
+                    <i aria-hidden="true" class="fas fa-qrcode text-base"></i> SCAN QR CODE
                 </button>
             </div>
         </section>
@@ -637,11 +594,11 @@
                     <div>
                         <span class="font-pixel text-[10px] text-indigo-400 block mb-1">LOBBY MULTIPLAYER</span>
                         <div class="flex items-center gap-3">
-                            <span class="font-pixel text-2xl text-yellow-300 tracking-wider bg-indigo-950 border-2 border-yellow-500 px-3 py-1 rounded">
-                                CODE: <span id="lobbyRoomCodeDisplay">ABCD12</span>
+                            <span class="room-code font-pixel text-2xl text-yellow-300 tracking-wider bg-indigo-950 border-2 border-yellow-500 px-3 py-1 rounded">
+                                <small class="room-code-label">KODE ROOM</small><span id="lobbyRoomCodeDisplay">ABCD12</span>
                             </span>
                             <button onclick="copyRoomCode()" class="pixel-btn pixel-btn-dark !p-2 text-xs" title="Copy Code">
-                                <i class="fas fa-copy"></i>
+                                <i aria-hidden="true" class="fas fa-copy"></i>
                             </button>
                         </div>
                     </div>
@@ -649,15 +606,15 @@
                     <!-- Countdown Box -->
                     <div class="text-center sm:text-right">
                         <div class="font-pixel text-[9px] text-slate-400 mb-1">STATUS LOBBY:</div>
-                        <div class="font-pixel text-xl text-emerald-400 bg-slate-950 px-4 py-1.5 rounded border border-emerald-600 flex items-center gap-2">
-                            <i class="fas fa-stopwatch animate-spin"></i>
+                        <div class="lobby-wait font-pixel text-xl text-emerald-400 bg-slate-950 px-4 py-1.5 rounded border border-emerald-600 flex items-center gap-2">
+                            <i aria-hidden="true" class="fas fa-stopwatch animate-spin"></i>
                             <span id="lobbyCountdown">--:--</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Status Bar -->
-                <div class="flex justify-between items-center my-4 bg-indigo-950/60 p-2.5 rounded border border-indigo-800">
+                <div class="lobby-status flex justify-between items-center my-4 bg-indigo-950/60 p-2.5 rounded border border-indigo-800">
                     <div class="flex items-center gap-2 text-xs text-indigo-200">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
                         <span id="lobbyHostStatusText">Host sedang bersiap memulai permainan...</span>
@@ -675,10 +632,10 @@
                 <!-- Lobby Action Buttons -->
                 <div class="flex flex-col sm:flex-row justify-between gap-3 pt-3 border-t border-slate-800">
                     <button onclick="shareRoom()" class="pixel-btn pixel-btn-purple text-xs py-3 flex-1 flex items-center justify-center gap-2">
-                        <i class="fas fa-share-alt"></i> BAGIKAN LINK ROOM
+                        <i aria-hidden="true" class="fas fa-share-alt"></i> BAGIKAN LINK ROOM
                     </button>
                     <button id="hostStartBtn" onclick="forceStartQuizGame()" class="pixel-btn pixel-btn-yellow text-xs py-3 flex-1 flex items-center justify-center gap-2">
-                        <i class="fas fa-play"></i> MULAI SEKARANG!
+                        <i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M5 2h3v2h3v2h3v2h3v2h3v4h-3v2h-3v2h-3v2H8v2H5z"/></svg></i> MULAI SEKARANG!
                     </button>
                 </div>
 
@@ -697,9 +654,9 @@
                 <div class="pixel-box-dark p-2 flex items-center gap-1.5 justify-center">
                     <span class="font-pixel text-[10px] text-slate-400 mr-1">NYAWA:</span>
                     <div id="quizLivesContainer" class="flex gap-1 text-rose-500 text-sm">
-                        <i class="fas fa-heart"></i>
-                        <i class="fas fa-heart"></i>
-                        <i class="fas fa-heart"></i>
+                        <i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M3 3h6v3h6V3h6v3h3v9h-3v3h-3v3h-3v3H9v-3H6v-3H3v-3H0V6h3z"/></svg></i>
+                        <i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M3 3h6v3h6V3h6v3h3v9h-3v3h-3v3h-3v3H9v-3H6v-3H3v-3H0V6h3z"/></svg></i>
+                        <i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M3 3h6v3h6V3h6v3h3v9h-3v3h-3v3h-3v3H9v-3H6v-3H3v-3H0V6h3z"/></svg></i>
                     </div>
                 </div>
 
@@ -710,7 +667,7 @@
 
                 <!-- Timer -->
                 <div class="pixel-box-dark p-2 flex items-center gap-2 justify-center">
-                    <i class="fas fa-clock text-amber-400 text-sm"></i>
+                    <i aria-hidden="true" class="fas fa-clock text-amber-400 text-sm"></i>
                     <span id="quizTimerText" class="font-pixel text-sm text-emerald-400">15s</span>
                 </div>
             </div>
@@ -722,7 +679,7 @@
 
             <!-- Question Card Box -->
             <div class="pixel-box p-6 bg-slate-900 border-indigo-600 mb-4 min-h-[160px] flex flex-col justify-center relative">
-                <div class="absolute -top-3 left-4 bg-indigo-800 text-indigo-200 border border-indigo-400 text-[10px] font-pixel px-2.5 py-0.5 rounded">
+                <div class="quiz-category absolute -top-3 left-4 bg-indigo-800 text-indigo-200 border border-indigo-400 text-[10px] font-pixel px-2.5 py-0.5 rounded">
                     <span id="quizCategoryBadge">GEOGRAFI</span>
                 </div>
 
@@ -732,7 +689,7 @@
 
                 <!-- Hint Alert Display -->
                 <div id="quizHintDisplay" class="hidden mt-3 p-2 bg-amber-950/80 border border-amber-500 rounded text-center text-xs text-yellow-200 animate-pop">
-                    <i class="fas fa-lightbulb text-yellow-400 mr-1"></i> <span id="quizHintText"></span>
+                    <i aria-hidden="true" class="fas fa-lightbulb text-yellow-400 mr-1"></i> <span id="quizHintText"></span>
                 </div>
             </div>
 
@@ -753,7 +710,7 @@
             </div>
 
             <!-- Power-Ups Toolbar -->
-            <div class="pixel-box-dark p-3 flex justify-between items-center bg-slate-900 border-indigo-800">
+            <div class="powerup-toolbar pixel-box-dark p-3 flex justify-between items-center bg-slate-900 border-indigo-800">
                 <span class="font-pixel text-[10px] text-indigo-300">POWER-UPS:</span>
                 <div class="flex gap-2">
                     <button onclick="usePowerUp('5050')" id="pwBtn5050" class="pixel-btn pixel-btn-purple !py-2 !px-3 text-[10px]" title="Eliminasi 2 Jawaban Salah">
@@ -823,7 +780,7 @@
 
                     <!-- 1st Place -->
                     <div class="flex flex-col items-center">
-                        <span class="text-sm text-yellow-400 animate-bounce"><i class="fas fa-crown"></i></span>
+                        <span class="text-sm text-yellow-400 animate-bounce"><i aria-hidden="true" class="fas fa-crown"></i></span>
                         <span class="text-3xl">🧙‍♂️</span>
                         <span id="p1Name" class="font-bold text-xs text-yellow-300 mt-1">RakaPintar</span>
                         <span id="p1Score" class="font-pixel text-xs text-yellow-400">1,250</span>
@@ -851,7 +808,7 @@
                 <!-- Action Button -->
                 <div class="mt-5 pt-3 border-t border-slate-800">
                     <button onclick="navigateTo('pageResult')" class="pixel-btn pixel-btn-yellow w-full py-3.5 text-xs flex items-center justify-center gap-2">
-                        LIHAT HASIL AKHIR <i class="fas fa-arrow-right"></i>
+                        LIHAT HASIL AKHIR <i aria-hidden="true" class="fas fa-arrow-right"></i>
                     </button>
                 </div>
             </div>
@@ -873,7 +830,7 @@
                 </div>
 
                 <!-- Podium Highlight -->
-                <div class="pixel-box-gold p-4 my-4 flex items-center justify-around">
+                <div class="result-highlight pixel-box-gold p-4 my-4 flex items-center justify-around">
                     <div class="text-left">
                         <span class="font-pixel text-[9px] text-amber-200 block mb-1">POSISI AKHIR KAMU</span>
                         <div class="flex items-center gap-2">
@@ -909,13 +866,13 @@
                 <!-- Result Buttons -->
                 <div class="flex flex-col sm:flex-row gap-3 pt-2">
                     <button onclick="showModal('modalResultDetail')" class="pixel-btn pixel-btn-blue flex-1 py-3 text-xs">
-                        <i class="fas fa-list-alt mr-1"></i> LIHAT DETAIL
+                        <i aria-hidden="true" class="fas fa-list-alt mr-1"></i> LIHAT DETAIL
                     </button>
                     <button onclick="navigateTo('pageReward')" class="pixel-btn pixel-btn-yellow flex-1 py-3 text-xs">
-                        <i class="fas fa-gift mr-1"></i> KLAIM REWARD
+                        <i aria-hidden="true" class="fas fa-gift mr-1"></i> KLAIM REWARD
                     </button>
                     <button onclick="restartQuizFlow()" class="pixel-btn pixel-btn-green flex-1 py-3 text-xs">
-                        <i class="fas fa-redo mr-1"></i> MAIN LAGI
+                        <i aria-hidden="true" class="fas fa-redo mr-1"></i> MAIN LAGI
                     </button>
                 </div>
             </div>
@@ -946,7 +903,7 @@
 
                 <!-- XP Bar Update Animation -->
                 <div class="bg-slate-950 p-3 rounded-lg border border-indigo-800">
-                    <div class="flex justify-between font-pixel text-[10px] text-indigo-300 mb-1">
+                    <div class="reward-xp-label flex justify-between font-pixel text-[10px] text-indigo-300 mb-1">
                         <span>XP PROGRESS</span>
                         <span id="rewardXpText">0 / 500 XP</span>
                     </div>
@@ -955,7 +912,7 @@
                     </div>
                 </div>
 
-                <div class="flex gap-3 pt-2">
+                <div class="reward-actions flex gap-3 pt-2">
                     <button onclick="showModal('modalProfile')" class="pixel-btn pixel-btn-purple flex-1 py-3 text-xs">
                         KOLEKSI BADGE
                     </button>
@@ -979,10 +936,10 @@
         <div class="pixel-box p-6 max-w-lg w-full bg-slate-900 border-indigo-500 animate-pop">
             <div class="flex justify-between items-center mb-4 border-b border-indigo-800 pb-2">
                 <h3 class="font-pixel text-sm text-yellow-300 flex items-center gap-2">
-                    <i class="fas fa-book"></i> CARA BERMAIN EDUFIGHT
+                    <i aria-hidden="true" class="fas fa-book"></i> CARA BERMAIN EDUFIGHT
                 </h3>
-                <button onclick="closeModal('modalHowToPlay')" class="text-slate-400 hover:text-white">
-                    <i class="fas fa-times text-lg"></i>
+                <button aria-label="Tutup" onclick="closeModal('modalHowToPlay')" class="text-slate-400 hover:text-white">
+                    <i aria-hidden="true" class="game-icon text-lg"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M3 2h3v3h3v3h3V5h3V2h3v3h-3v3h-3v3h3v3h3v3h-3v-3h-3v-3H9v3H6v3H3v-3h3v-3h3V8H6V5H3z"/></svg></i>
                 </button>
             </div>
 
@@ -1007,7 +964,7 @@
 
             <div class="mt-5 text-right">
                 <button onclick="closeModal('modalHowToPlay')" class="pixel-btn pixel-btn-yellow py-2.5 px-6 text-xs">
-                    PAHAM! <i class="fas fa-thumbs-up ml-1"></i>
+                    PAHAM! <i aria-hidden="true" class="fas fa-thumbs-up ml-1"></i>
                 </button>
             </div>
         </div>
@@ -1019,10 +976,10 @@
         <div class="pixel-box p-6 max-w-md w-full bg-slate-900 border-indigo-500 animate-pop">
             <div class="flex justify-between items-center mb-4 border-b border-indigo-800 pb-2">
                 <h3 class="font-pixel text-sm text-yellow-300 flex items-center gap-2">
-                    <i class="fas fa-cog"></i> PENGATURAN GAME
+                    <i aria-hidden="true" class="game-icon"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M9 1h6v3h3V2h3v5h-2v3h4v5h-4v3h2v4h-4v-2h-3v3H9v-3H6v2H2v-4h2v-3H1v-5h3V7H2V3h4v2h3zm0 7v2H7v5h2v2h6v-2h2v-5h-2V8z"/></svg></i> PENGATURAN GAME
                 </h3>
-                <button onclick="closeModal('modalSettings')" class="text-slate-400 hover:text-white">
-                    <i class="fas fa-times text-lg"></i>
+                <button aria-label="Tutup" onclick="closeModal('modalSettings')" class="text-slate-400 hover:text-white">
+                    <i aria-hidden="true" class="game-icon text-lg"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M3 2h3v3h3v3h3V5h3V2h3v3h-3v3h-3v3h3v3h3v3h-3v-3h-3v-3H9v3H6v3H3v-3h3v-3h3V8H6V5H3z"/></svg></i>
                 </button>
             </div>
 
@@ -1031,7 +988,7 @@
                 <div class="flex items-center justify-between bg-indigo-950 p-3 rounded border border-indigo-800">
                     <span>Musik Latar (BGM)</span>
                     <button onclick="soundEngine.toggleMusic()" id="settingMusicBtn" class="pixel-btn pixel-btn-green !py-1 !px-3 text-[10px]">
-                        ON
+                        OFF
                     </button>
                 </div>
 
@@ -1049,7 +1006,7 @@
                         <span>Master Volume</span>
                         <span id="volumeVal">80%</span>
                     </div>
-                    <input type="range" min="0" max="100" value="80" oninput="updateVolume(this.value)" class="w-full accent-yellow-400 cursor-pointer">
+                    <input id="masterVolume" aria-label="Volume utama" type="range" min="0" max="100" value="80" oninput="updateVolume(this.value)" class="w-full accent-yellow-400 cursor-pointer">
                 </div>
             </div>
 
@@ -1067,10 +1024,10 @@
         <div class="pixel-box p-6 max-w-lg w-full bg-slate-900 border-yellow-400 animate-pop max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4 border-b border-indigo-800 pb-2">
                 <h3 class="font-pixel text-sm text-yellow-300 flex items-center gap-2">
-                    <i class="fas fa-user-shield"></i> PROFIL & BADGE
+                    <i aria-hidden="true" class="fas fa-user-shield"></i> PROFIL & BADGE
                 </h3>
-                <button onclick="closeModal('modalProfile')" class="text-slate-400 hover:text-white">
-                    <i class="fas fa-times text-lg"></i>
+                <button aria-label="Tutup" onclick="closeModal('modalProfile')" class="text-slate-400 hover:text-white">
+                    <i aria-hidden="true" class="game-icon text-lg"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M3 2h3v3h3v3h3V5h3V2h3v3h-3v3h-3v3h3v3h3v3h-3v-3h-3v-3H9v3H6v3H3v-3h3v-3h3V8H6V5H3z"/></svg></i>
                 </button>
             </div>
 
@@ -1149,10 +1106,10 @@
         <div class="pixel-box p-6 max-w-lg w-full bg-slate-900 border-indigo-500 animate-pop">
             <div class="flex justify-between items-center mb-4 border-b border-indigo-800 pb-2">
                 <h3 class="font-pixel text-sm text-yellow-300 flex items-center gap-2">
-                    <i class="fas fa-analytics"></i> DETAIL STATISTIK JAWABAN
+                    <i aria-hidden="true" class="fas fa-analytics"></i> DETAIL STATISTIK JAWABAN
                 </h3>
-                <button onclick="closeModal('modalResultDetail')" class="text-slate-400 hover:text-white">
-                    <i class="fas fa-times text-lg"></i>
+                <button aria-label="Tutup" onclick="closeModal('modalResultDetail')" class="text-slate-400 hover:text-white">
+                    <i aria-hidden="true" class="game-icon text-lg"><svg width="24" height="24" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="M3 2h3v3h3v3h3V5h3V2h3v3h-3v3h-3v3h3v3h3v3h-3v-3h-3v-3H9v3H6v3H3v-3h3v-3h3V8H6V5H3z"/></svg></i>
                 </button>
             </div>
 
@@ -1170,6 +1127,7 @@
 
 
     <script src="https://js.pusher.com/8.4.0/pusher.min.js" defer></script>
-    <script src="/assets/edufight.js?v=1.0.5-oauth-resume" defer></script>
+    <script src="/assets/fantasy.js?v=2.0.1" defer></script>
+    <script src="/assets/edufight.js?v=2.0-fantasy" defer></script>
 </body>
 </html>
